@@ -119,10 +119,11 @@
       if (ex.distanceKm) metrics.push(`${ex.distanceKm}km`);
       if (ex.skipped) metrics.push('未完成');
 
-      const savedTip = ex.tip || (tipsMap && tipsMap[ex.canonicalName]) || '';
+      const authTip = window.FitLog.Exercises.getAuthoritativeTip(ex.canonicalName);
+      const savedTip = ex.tip || (tipsMap && tipsMap[ex.canonicalName]) || authTip || '';
       const tipHtml = ex.tip
         ? `<span class="exercise-tip">要领：${escapeHtml(ex.tip)}</span>`
-        : (savedTip ? `<span class="exercise-tip muted">库要领：${escapeHtml(savedTip)}</span>` : '');
+        : (savedTip ? `<span class="exercise-tip muted">要领：${escapeHtml(savedTip)}</span>` : '');
 
       return `
         <li class="exercise-row">
@@ -282,54 +283,30 @@
       </div>
 
       <div class="desktop-grid">
-        <div class="stack">
-          <section class="card">
-            <div class="cal-nav">
-              <button type="button" class="icon-btn" id="cal-prev" aria-label="上个月">‹</button>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="cal-month-label">${viewYear} 年 ${viewMonth + 1} 月</span>
-                <button type="button" class="btn btn-ghost btn-sm" id="cal-today">今天</button>
-              </div>
-              <button type="button" class="icon-btn" id="cal-next" aria-label="下个月">›</button>
-            </div>
-            <div class="cal-weekdays">
-              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
-            </div>
-            <div class="cal-grid">${calHtml}</div>
-            <div class="legend-row">
-              <span class="legend-item"><span class="dot dot-fitness"></span>健身</span>
-              <span class="legend-item"><span class="dot dot-badminton"></span>羽毛球</span>
-              <span class="legend-item"><span class="dot dot-swim"></span>游泳</span>
-              <span class="legend-item"><span class="dot dot-run"></span>跑步</span>
-              <span class="legend-item"><span class="dot dot-other-cardio"></span>其他有氧</span>
-              <span class="legend-item"><span class="dot dot-rest"></span>休息</span>
-            </div>
-          </section>
-
-          <section class="card">
-            <div class="card-header">
-              <h2 class="card-title">年度运动热力图</h2>
-              <span class="card-sub">共 ${sessions.length} 场记录</span>
-            </div>
-            <div class="heatmap-scroll" id="heatmap-scroll">
-              <div class="heatmap-grid">${hmHtml}</div>
-            </div>
-            <div class="hm-footer">
-              <span>点击任意方块跳转查看当日记录</span>
-              <span class="hm-scale">
-                少
-                <span class="hm-cell"></span>
-                <span class="hm-cell hm-l1"></span>
-                <span class="hm-cell hm-l2"></span>
-                <span class="hm-cell hm-l3"></span>
-                <span class="hm-cell hm-l4"></span>
-                多
-              </span>
-            </div>
-          </section>
-        </div>
-
         <section class="card">
+          <div class="cal-nav">
+            <button type="button" class="icon-btn" id="cal-prev" aria-label="上个月">‹</button>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="cal-month-label">${viewYear} 年 ${viewMonth + 1} 月</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="cal-today">今天</button>
+            </div>
+            <button type="button" class="icon-btn" id="cal-next" aria-label="下个月">›</button>
+          </div>
+          <div class="cal-weekdays">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <div class="cal-grid">${calHtml}</div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="dot dot-fitness"></span>健身</span>
+            <span class="legend-item"><span class="dot dot-badminton"></span>羽毛球</span>
+            <span class="legend-item"><span class="dot dot-swim"></span>游泳</span>
+            <span class="legend-item"><span class="dot dot-run"></span>跑步</span>
+            <span class="legend-item"><span class="dot dot-other-cardio"></span>其他有氧</span>
+            <span class="legend-item"><span class="dot dot-rest"></span>休息</span>
+          </div>
+        </section>
+
+        <section class="card" style="margin-top:0;">
           <div class="card-header">
             <div>
               <h2 class="card-title">${selectedDate} · ${formatWeekday(selectedDate)}</h2>
@@ -349,6 +326,28 @@
           }
         </section>
       </div>
+
+      <section class="card" style="margin-top:12px;">
+        <div class="card-header">
+          <h2 class="card-title">年度运动热力图</h2>
+          <span class="card-sub">共 ${sessions.length} 场记录</span>
+        </div>
+        <div class="heatmap-scroll" id="heatmap-scroll">
+          <div class="heatmap-grid">${hmHtml}</div>
+        </div>
+        <div class="hm-footer">
+          <span>点击任意方块跳转查看当日记录</span>
+          <span class="hm-scale">
+            少
+            <span class="hm-cell"></span>
+            <span class="hm-cell hm-l1"></span>
+            <span class="hm-cell hm-l2"></span>
+            <span class="hm-cell hm-l3"></span>
+            <span class="hm-cell hm-l4"></span>
+            多
+          </span>
+        </div>
+      </section>
     `;
 
     // Auto-scroll heatmap to the right (most recent weeks)

@@ -1,4 +1,6 @@
-# N次启动 · 极简运动日志（PWA）
+# N次启动 · FitLog（极简运动日志 PWA）
+
+> 推荐仓库名：`fitlog`（在线地址：`https://shyichen.github.io/fitlog/`）
 
 零构建、零依赖、本地优先的个人健身与运动记录 Web App（PWA）。过去 55 周的历史数据已预先转换为结构化文件 `data/fitlog.json` 嵌入仓库，打开即可直接查看并持续记录，无需重复解析备忘录。
 

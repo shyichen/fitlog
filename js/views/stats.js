@@ -4,7 +4,7 @@
 
   let activeSubTab = 'overview'; // overview | library | milestones
   let searchQuery = '';
-  let tipsOnly = false;
+  let libFilter = 'all'; // all | new | tips
   let expandedExercise = null;
 
   function escapeHtml(str) {
@@ -207,7 +207,7 @@
     const agg = {};
     for (const s of (state.sessions || [])) {
       for (const ex of (s.exercises || [])) {
-        if (ex.isWarmup || !ex.canonicalName) continue;
+        if (ex.isWarmup || !ex.canonicalName || ex.group === '有氧') continue;
         const key = ex.canonicalName;
         if (!agg[key]) {
           agg[key] = {
@@ -216,6 +216,8 @@
             count: 0,
             totalSets: 0,
             lastDate: s.date,
+            isRecommended: false,
+            reason: '',
             history: []
           };
         }
@@ -233,24 +235,58 @@
       }
     }
 
+    // Merge curated recommended exercises (marked "new" when count === 0)
+    const recommended = window.FitLog.Exercises.RECOMMENDED_EXERCISES || [];
+    for (const rec of recommended) {
+      if (!agg[rec.name]) {
+        agg[rec.name] = {
+          name: rec.name,
+          group: rec.group,
+          count: 0,
+          totalSets: 0,
+          lastDate: '',
+          isRecommended: true,
+          reason: rec.reason,
+          history: []
+        };
+      } else {
+        agg[rec.name].isRecommended = true;
+        agg[rec.name].reason = rec.reason;
+      }
+    }
+
     const tipsMap = state.exerciseTips || {};
-    let list = Object.values(agg).sort((a, b) => b.count - a.count);
+    const getTip = (name) => tipsMap[name] || window.FitLog.Exercises.getAuthoritativeTip(name) || '';
+
+    let list = Object.values(agg).sort((a, b) => {
+      // If viewing 'new' filter, keep recommended order; otherwise show trained by count desc, then new recommendations
+      if (libFilter === 'new') return 0;
+      if (a.count > 0 && b.count === 0) return -1;
+      if (a.count === 0 && b.count > 0) return 1;
+      return b.count - a.count;
+    });
 
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
       list = list.filter((item) =>
         item.name.toLowerCase().includes(q) ||
         item.group.toLowerCase().includes(q) ||
-        (tipsMap[item.name] || '').toLowerCase().includes(q)
+        (item.reason || '').toLowerCase().includes(q) ||
+        getTip(item.name).toLowerCase().includes(q)
       );
     }
-    if (tipsOnly) {
-      list = list.filter((item) => Boolean(tipsMap[item.name]));
+    if (libFilter === 'new') {
+      list = list.filter((item) => item.count === 0);
+    } else if (libFilter === 'tips') {
+      list = list.filter((item) => Boolean(getTip(item.name)));
     }
 
+    const newCount = Object.values(agg).filter((x) => x.count === 0).length;
+
     const itemsHtml = list.length ? list.map((item) => {
-      const tip = tipsMap[item.name] || '';
+      const tip = getTip(item.name);
       const isExp = expandedExercise === item.name;
+      const isNew = item.count === 0;
       const recent = [...item.history].reverse().slice(0, 10);
 
       return `
@@ -259,14 +295,21 @@
             <button type="button" style="text-align:left;flex:1;" data-toggle-ex="${escapeHtml(item.name)}">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <span style="font-weight:650;font-size:14px;">${escapeHtml(item.name)}</span>
+                ${isNew ? '<span class="badge badge-new">new</span>' : ''}
                 <span class="badge badge-neutral">${escapeHtml(item.group)}</span>
               </div>
-              <div class="card-sub" style="margin-top:2px;">练过 ${item.count} 次 · 共 ${item.totalSets} 组 · 最近 ${item.lastDate}</div>
+              <div class="card-sub" style="margin-top:2px;">
+                ${isNew ? '推荐尝试 · 尚未记录过' : `练过 ${item.count} 次 · 共 ${item.totalSets} 组 · 最近 ${item.lastDate}`}
+              </div>
             </button>
-            <button type="button" class="btn btn-secondary btn-sm" data-edit-tip="${escapeHtml(item.name)}">${tip ? '改要领' : '+ 要领'}</button>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              ${isNew ? `<button type="button" class="btn btn-primary btn-sm" data-try-ex="${escapeHtml(item.name)}">+ 记入</button>` : ''}
+              <button type="button" class="btn btn-secondary btn-sm" data-edit-tip="${escapeHtml(item.name)}">${tip ? '改要领' : '+ 要领'}</button>
+            </div>
           </div>
-          ${tip ? `<div class="exercise-tip" style="margin-top:6px;">要领：${escapeHtml(tip)}</div>` : ''}
-          ${isExp ? `
+          ${item.reason ? `<div class="card-sub" style="margin-top:5px;color:var(--text-secondary);">推荐理由：${escapeHtml(item.reason)}</div>` : ''}
+          ${tip ? `<div class="exercise-tip" style="margin-top:5px;">要领：${escapeHtml(tip)}</div>` : ''}
+          ${(isExp && recent.length) ? `
             <div class="divider" style="margin:10px 0 8px;"></div>
             <div style="font-size:12.5px;">
               ${recent.map((h) => {
@@ -287,11 +330,15 @@
 
     return `
       <section class="card">
-        <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <div style="margin-bottom:10px;">
           <input type="search" class="input" id="lib-search" placeholder="搜索动作名、部位或发力要领..." value="${escapeHtml(searchQuery)}" />
-          <button type="button" class="chip ${tipsOnly ? 'active' : ''}" id="btn-tips-only" style="height:auto;white-space:nowrap;">只看有要领</button>
         </div>
-        <div class="card-sub" style="margin-bottom:10px;">共归类 ${list.length} 个标准动作（点击动作可展开最近 10 次记录）</div>
+        <div class="chip-row" style="margin-bottom:10px;">
+          <button type="button" class="chip ${libFilter === 'all' ? 'active' : ''}" data-lib-filter="all">全部动作</button>
+          <button type="button" class="chip ${libFilter === 'new' ? 'active' : ''}" data-lib-filter="new">推荐新动作${newCount ? ` (${newCount})` : ''}</button>
+          <button type="button" class="chip ${libFilter === 'tips' ? 'active' : ''}" data-lib-filter="tips">已有要领</button>
+        </div>
+        <div class="card-sub" style="margin-bottom:10px;">共 ${list.length} 个动作（已补全 NSCA / ExRx 权威精简发力要领，点击已练动作可看历史记录）</div>
         ${itemsHtml}
       </section>
     `;
@@ -354,13 +401,21 @@
       });
     }
 
-    const tipsBtn = container.querySelector('#btn-tips-only');
-    if (tipsBtn) {
-      tipsBtn.addEventListener('click', () => {
-        tipsOnly = !tipsOnly;
+    container.querySelectorAll('[data-lib-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        libFilter = btn.getAttribute('data-lib-filter');
         window.FitLog.App.render();
       });
-    }
+    });
+
+    container.querySelectorAll('[data-try-ex]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const name = btn.getAttribute('data-try-ex');
+        window.FitLog.Views.Logger.addExerciseByName(name, window.FitLog.Store.getState());
+        window.FitLog.App.switchTab('logger');
+        window.FitLog.App.toast(`已加入「${name}」到今日记录`);
+      });
+    });
 
     container.querySelectorAll('[data-toggle-ex]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -373,7 +428,7 @@
     container.querySelectorAll('[data-edit-tip]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const name = btn.getAttribute('data-edit-tip');
-        const currentTip = (state.exerciseTips || {})[name] || '';
+        const currentTip = (state.exerciseTips || {})[name] || window.FitLog.Exercises.getAuthoritativeTip(name) || '';
         window.FitLog.App.openModal(`
           <div class="modal-header">
             <h3 class="modal-title">${escapeHtml(name)} · 动作要领</h3>

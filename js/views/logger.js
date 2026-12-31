@@ -138,7 +138,7 @@
         sets: ex.sets || 3,
         reps: ex.target || '',
         weight: '',
-        tip: tips[norm.canonical] || '',
+        tip: tips[norm.canonical] || window.FitLog.Exercises.getAuthoritativeTip(norm.canonical) || '',
         isWarmup: false
       });
     }
@@ -160,7 +160,7 @@
     draft.exercises = (match.exercises || []).map((ex) => ({
       ...ex,
       id: 'ex_' + Math.random().toString(36).slice(2, 8),
-      tip: ex.tip || tips[ex.canonicalName] || ''
+      tip: ex.tip || tips[ex.canonicalName] || window.FitLog.Exercises.getAuthoritativeTip(ex.canonicalName) || ''
     }));
     window.FitLog.App.toast(`已复用 ${match.date} 的「${match.title}」`);
     window.FitLog.App.render();
@@ -170,7 +170,7 @@
     const clean = (name || '').trim();
     if (!clean) return;
     const norm = window.FitLog.Exercises.normalizeExercise(clean, draft.title);
-    const savedTip = (state.exerciseTips || {})[norm.canonical] || '';
+    const savedTip = (state.exerciseTips || {})[norm.canonical] || window.FitLog.Exercises.getAuthoritativeTip(norm.canonical) || '';
     draft.exercises.push({
       id: 'ex_' + Math.random().toString(36).slice(2, 8),
       rawName: clean,
@@ -269,6 +269,7 @@
     const freqExercises = getFrequentExercises(state);
     const allKnown = Array.from(new Set([
       ...freqExercises,
+      ...(window.FitLog.Exercises.RECOMMENDED_EXERCISES || []).map((r) => r.name),
       ...window.FitLog.Exercises.CANONICAL_RULES.map((r) => r.canonical)
     ]));
     const tipsMap = state.exerciseTips || {};
@@ -290,7 +291,7 @@
 
     const exListHtml = draft.exercises.length ? draft.exercises.map((ex, idx) => {
       const isExp = expandedIdx === idx;
-      const libTip = ex.tip || tipsMap[ex.canonicalName] || '';
+      const libTip = ex.tip || tipsMap[ex.canonicalName] || window.FitLog.Exercises.getAuthoritativeTip(ex.canonicalName) || '';
       return `
         <div class="log-ex-item" data-ex-idx="${idx}">
           <div class="log-ex-top">
@@ -336,7 +337,7 @@
           ` : ''}
         </div>
       `;
-    }).join('') : '<div class="empty-state" style="padding:18px 12px;">可从上方一键载入 A/B/C/D 模板、复用上次训练，或在下方点选常用动作</div>';
+    }).join('') : '';
 
     container.innerHTML = `
       <div class="stack">
@@ -544,6 +545,7 @@
   window.FitLog.Views.Logger = {
     render,
     prepareNew,
-    prepareEdit
+    prepareEdit,
+    addExerciseByName
   };
 })();

@@ -10,7 +10,7 @@
 
   function defaultState() {
     return {
-      version: 2,
+      version: 3,
       sessions: [],
       restDays: [],
       milestones: [],
@@ -105,6 +105,22 @@
     });
   }
 
+  function upgradeExerciseTips(existingTips) {
+    const auth = window.FitLog.Exercises.AUTHORITATIVE_TIPS || {};
+    const next = { ...auth, ...(existingTips || {}) };
+    // Upgrade legacy raw note fragments from v1/v2 with scientifically refined cues
+    const legacyNoise = [
+      '哑铃单侧朝前提起', '蝴蝶机夹胸', '高位下拉', '倒蹬机', '俯卧腿弯举',
+      '坐姿髋外展', '划船', '坐姿划船', '深蹲', '绳索面拉', '小腿训练',
+      '反手高位下拉', '蝴蝶机反向飞鸟'
+    ];
+    for (const k of legacyNoise) {
+      if (auth[k]) next[k] = auth[k];
+      else delete next[k];
+    }
+    return next;
+  }
+
   async function load() {
     let loaded = await idbGet(STATE_KEY);
     if (!loaded) {
@@ -129,7 +145,11 @@
       };
       if ((_state.version || 1) < 2) {
         _state.sessions = migrateSessions(_state.sessions);
-        _state.version = 2;
+        needsSave = true;
+      }
+      if ((_state.version || 1) < 3) {
+        _state.exerciseTips = upgradeExerciseTips(_state.exerciseTips);
+        _state.version = 3;
         needsSave = true;
       }
     } else {
@@ -149,11 +169,11 @@
         _state.sessions = migrateSessions(seed.sessions);
         _state.restDays = seed.restDays || [];
         _state.milestones = seed.milestones || [];
-        _state.exerciseTips = { ...(seed.exerciseTips || {}) };
+        _state.exerciseTips = upgradeExerciseTips(seed.exerciseTips);
         if (seed.dailyHealth) _state.dailyHealth = { ...seed.dailyHealth };
         if (seed.templates && seed.templates.length) _state.templates = seed.templates;
         _state.seeded = true;
-        _state.version = 2;
+        _state.version = 3;
         needsSave = true;
       }
     }

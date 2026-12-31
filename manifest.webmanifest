@@ -1,6 +1,6 @@
 {
-  "name": "N次启动 · 运动日志",
-  "short_name": "N次启动",
+  "name": "N次启动 · FitLog 极简运动日志",
+  "short_name": "FitLog",
   "description": "极简本地优先的个人健身与运动记录 PWA，支持热力图、模板开练、动作要领与 GitHub 云同步",
   "start_url": "./index.html",
   "display": "standalone",
