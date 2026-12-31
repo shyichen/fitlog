@@ -6,6 +6,9 @@
   let searchQuery = '';
   let libFilter = 'all'; // all | new | tips
   let expandedExercise = null;
+  let anatomyRegion = 'chest';
+  let selectedMuscle = null;
+  let showAnatomyPanel = true;
 
   function escapeHtml(str) {
     return String(str || '')
@@ -256,15 +259,23 @@
     }
 
     const tipsMap = state.exerciseTips || {};
-    const getTip = (name) => tipsMap[name] || window.FitLog.Exercises.getAuthoritativeTip(name) || '';
+    const tipStyle = state.tipStyle || 'science';
+    const getTip = (name) => window.FitLog.Exercises.getTipByStyle(name, tipStyle, tipsMap);
+    const anat = window.FitLog.Anatomy;
 
     let list = Object.values(agg).sort((a, b) => {
-      // If viewing 'new' filter, keep recommended order; otherwise show trained by count desc, then new recommendations
       if (libFilter === 'new') return 0;
       if (a.count > 0 && b.count === 0) return -1;
       if (a.count === 0 && b.count > 0) return 1;
       return b.count - a.count;
     });
+
+    if (selectedMuscle && anat) {
+      list = list.filter((item) => {
+        const m = anat.getExerciseMuscles(item.name, item.group);
+        return m.primary.includes(selectedMuscle) || m.secondary.includes(selectedMuscle);
+      });
+    }
 
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
@@ -282,12 +293,48 @@
     }
 
     const newCount = Object.values(agg).filter((x) => x.count === 0).length;
+    const selectedMuscleLabel = (selectedMuscle && anat && anat.MUSCLE_META[selectedMuscle])
+      ? anat.MUSCLE_META[selectedMuscle].label
+      : '';
+
+    const anatomyHtml = anat ? `
+      <section class="card" style="margin-bottom:12px;">
+        <div class="card-header" style="margin-bottom:${showAnatomyPanel ? '10px' : '0'};">
+          <div>
+            <h2 class="card-title">精细肌肉解剖图</h2>
+            <span class="card-sub">${selectedMuscleLabel ? `已选肌群：${selectedMuscleLabel}（点击同块或点清除取消）` : '点击图上任意肌群，直接筛选对应训练动作'}</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            ${selectedMuscle ? '<button type="button" class="btn btn-ghost btn-sm" id="btn-clear-muscle">清除筛选</button>' : ''}
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-anat">${showAnatomyPanel ? '收起' : '展开'}</button>
+          </div>
+        </div>
+        ${showAnatomyPanel ? `
+          <div class="seg-tabs" style="margin-bottom:10px;">
+            ${anat.REGIONS.map((r) => `
+              <button type="button" class="seg-tab ${anatomyRegion === r.key ? 'active' : ''}" data-anat-region="${r.key}">${r.label}</button>
+            `).join('')}
+          </div>
+          <div class="anat-box">
+            ${anat.renderRegionSVG(anatomyRegion, { selectedMuscle, interactive: true })}
+            <div class="anat-legend">
+              <span>提示：轻点任意肌肉区域即可精准筛选动作</span>
+              <span>矢量局部放大 · 零图片缓存负担</span>
+            </div>
+          </div>
+        ` : ''}
+      </section>
+    ` : '';
 
     const itemsHtml = list.length ? list.map((item) => {
       const tip = getTip(item.name);
       const isExp = expandedExercise === item.name;
       const isNew = item.count === 0;
       const recent = [...item.history].reverse().slice(0, 10);
+      const muscleInfo = anat ? anat.getExerciseMuscles(item.name, item.group) : null;
+      const primaryLabels = muscleInfo
+        ? muscleInfo.primary.map((id) => (anat.MUSCLE_META[id] && anat.MUSCLE_META[id].label) || '').filter(Boolean)
+        : [];
 
       return `
         <div class="tip-card">
@@ -300,15 +347,17 @@
               </div>
               <div class="card-sub" style="margin-top:2px;">
                 ${isNew ? '推荐尝试 · 尚未记录过' : `练过 ${item.count} 次 · 共 ${item.totalSets} 组 · 最近 ${item.lastDate}`}
+                ${primaryLabels.length ? ` · 主练：${escapeHtml(primaryLabels.join(' / '))}` : ''}
               </div>
             </button>
             <div style="display:flex;gap:5px;flex-shrink:0;">
               ${isNew ? `<button type="button" class="btn btn-primary btn-sm" data-try-ex="${escapeHtml(item.name)}">+ 记入</button>` : ''}
-              <button type="button" class="btn btn-secondary btn-sm" data-edit-tip="${escapeHtml(item.name)}">${tip ? '改要领' : '+ 要领'}</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-show-anat="${escapeHtml(item.name)}" data-ex-group="${escapeHtml(item.group)}">肌群图</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-edit-tip="${escapeHtml(item.name)}">改</button>
             </div>
           </div>
           ${item.reason ? `<div class="card-sub" style="margin-top:5px;color:var(--text-secondary);">推荐理由：${escapeHtml(item.reason)}</div>` : ''}
-          ${tip ? `<div class="exercise-tip" style="margin-top:5px;">要领：${escapeHtml(tip)}</div>` : ''}
+          ${tip ? `<div class="exercise-tip ${tipStyle === 'xie' ? 'tip-xie' : ''}" style="margin-top:5px;">${tipStyle === 'xie' ? '邪修口诀：' : '科学要领：'}${escapeHtml(tip)}</div>` : ''}
           ${(isExp && recent.length) ? `
             <div class="divider" style="margin:10px 0 8px;"></div>
             <div style="font-size:12.5px;">
@@ -329,16 +378,22 @@
     }).join('') : '<div class="empty-state">没有匹配的动作记录</div>';
 
     return `
+      ${anatomyHtml}
       <section class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+          <div class="chip-row">
+            <button type="button" class="chip ${libFilter === 'all' ? 'active' : ''}" data-lib-filter="all">全部动作</button>
+            <button type="button" class="chip ${libFilter === 'new' ? 'active' : ''}" data-lib-filter="new">推荐${newCount ? ` (${newCount})` : ''}</button>
+          </div>
+          <div class="cue-pill" role="group" aria-label="发力要领版本">
+            <button type="button" class="cue-pill-btn ${tipStyle === 'science' ? 'active' : ''}" data-tip-style="science">科学版</button>
+            <button type="button" class="cue-pill-btn ${tipStyle === 'xie' ? 'active' : ''}" data-tip-style="xie">邪修版</button>
+          </div>
+        </div>
         <div style="margin-bottom:10px;">
-          <input type="search" class="input" id="lib-search" placeholder="搜索动作名、部位或发力要领..." value="${escapeHtml(searchQuery)}" />
+          <input type="search" class="input" id="lib-search" placeholder="搜索动作名、肌群或口诀..." value="${escapeHtml(searchQuery)}" />
         </div>
-        <div class="chip-row" style="margin-bottom:10px;">
-          <button type="button" class="chip ${libFilter === 'all' ? 'active' : ''}" data-lib-filter="all">全部动作</button>
-          <button type="button" class="chip ${libFilter === 'new' ? 'active' : ''}" data-lib-filter="new">推荐新动作${newCount ? ` (${newCount})` : ''}</button>
-          <button type="button" class="chip ${libFilter === 'tips' ? 'active' : ''}" data-lib-filter="tips">已有要领</button>
-        </div>
-        <div class="card-sub" style="margin-bottom:10px;">共 ${list.length} 个动作（已补全 NSCA / ExRx 权威精简发力要领，点击已练动作可看历史记录）</div>
+        <div class="card-sub" style="margin-bottom:10px;">共 ${list.length} 个动作 · 当前显示「${tipStyle === 'xie' ? '邪修口诀版' : '科学教程版'}」</div>
         ${itemsHtml}
       </section>
     `;
@@ -400,6 +455,54 @@
         }
       });
     }
+
+    // Anatomy panel bindings
+    const toggleAnatBtn = container.querySelector('#btn-toggle-anat');
+    if (toggleAnatBtn) {
+      toggleAnatBtn.addEventListener('click', () => {
+        showAnatomyPanel = !showAnatomyPanel;
+        window.FitLog.App.render();
+      });
+    }
+
+    const clearMuscleBtn = container.querySelector('#btn-clear-muscle');
+    if (clearMuscleBtn) {
+      clearMuscleBtn.addEventListener('click', () => {
+        selectedMuscle = null;
+        window.FitLog.App.render();
+      });
+    }
+
+    container.querySelectorAll('[data-anat-region]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        anatomyRegion = btn.getAttribute('data-anat-region');
+        selectedMuscle = null;
+        window.FitLog.App.render();
+      });
+    });
+
+    container.querySelectorAll('[data-muscle-pick]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const m = el.getAttribute('data-muscle-pick');
+        selectedMuscle = selectedMuscle === m ? null : m;
+        window.FitLog.App.render();
+      });
+    });
+
+    container.querySelectorAll('[data-tip-style]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const nextStyle = btn.getAttribute('data-tip-style');
+        await window.FitLog.Store.setTipStyle(nextStyle);
+      });
+    });
+
+    container.querySelectorAll('[data-show-anat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const name = btn.getAttribute('data-show-anat');
+        const group = btn.getAttribute('data-ex-group');
+        openExerciseAnatomyModal(name, group, state);
+      });
+    });
 
     container.querySelectorAll('[data-lib-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -490,6 +593,45 @@
         });
       });
     }
+  }
+
+  function openExerciseAnatomyModal(name, group, state) {
+    const anat = window.FitLog.Anatomy;
+    if (!anat) return;
+    const info = anat.getExerciseMuscles(name, group);
+    const primaryNames = info.primary.map((id) => (anat.MUSCLE_META[id] && anat.MUSCLE_META[id].label) || id);
+    const secondaryNames = info.secondary.map((id) => (anat.MUSCLE_META[id] && anat.MUSCLE_META[id].label) || id);
+    const sciTip = (state.exerciseTips && state.exerciseTips[name]) || window.FitLog.Exercises.getAuthoritativeTip(name) || '';
+    const xieTip = window.FitLog.Exercises.getXieTip(name) || '';
+
+    window.FitLog.App.openModal(`
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title">${escapeHtml(name)}</h3>
+          <span class="card-sub">目标肌群局部解剖与双版本要领</span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal>关闭</button>
+      </div>
+      <div class="anat-box">
+        ${anat.renderRegionSVG(info.region, { primary: info.primary, secondary: info.secondary, interactive: false })}
+        <div class="anat-legend">
+          <span><span class="dot" style="display:inline-block;background:#DC2626;margin-right:4px;"></span>主练：${escapeHtml(primaryNames.join(' / ') || '综合')}</span>
+          ${secondaryNames.length ? `<span><span class="dot" style="display:inline-block;background:#D97706;margin-right:4px;"></span>协同：${escapeHtml(secondaryNames.join(' / '))}</span>` : ''}
+        </div>
+      </div>
+      ${sciTip ? `
+        <div class="tip-card" style="margin-bottom:8px;">
+          <div style="font-size:12px;font-weight:650;color:var(--c-warm);margin-bottom:3px;">科学版要领</div>
+          <div style="font-size:13px;">${escapeHtml(sciTip)}</div>
+        </div>
+      ` : ''}
+      ${xieTip ? `
+        <div class="tip-card">
+          <div style="font-size:12px;font-weight:650;color:var(--c-other-cardio);margin-bottom:3px;">邪修版口诀</div>
+          <div style="font-size:13px;">${escapeHtml(xieTip)}</div>
+        </div>
+      ` : ''}
+    `);
   }
 
   window.FitLog.Views.Stats = { render };

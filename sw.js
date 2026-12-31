@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitlog-shell-v4';
+const CACHE_NAME = 'fitlog-shell-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const APP_SHELL = [
   './data/fitlog.json',
   './data/initial-data.js',
   './js/exercises.js',
+  './js/anatomy.js',
   './js/store.js',
   './js/github-sync.js',
   './js/health-bridge.js',

@@ -43,8 +43,8 @@
           </div>
 
           <div class="field">
-            <label class="field-label">私有仓库（格式：用户名/仓库名）</label>
-            <input type="text" class="input" id="gh-repo" placeholder="例如 yourname/fitlog-data" value="${escapeHtml(cfg.repo)}" />
+            <label class="field-label">GitHub 仓库（已自动识别，无需手填）</label>
+            <input type="text" class="input" id="gh-repo" placeholder="例如 shyichen/fitlog" value="${escapeHtml(cfg.repo)}" />
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
             <div class="field" style="margin:0;">
@@ -57,9 +57,12 @@
             </div>
           </div>
           <div class="field" style="margin-top:10px;">
-            <label class="field-label">Fine-grained Personal Access Token（仅授权该私有库 Contents 读写）</label>
-            <input type="password" class="input" id="gh-token" placeholder="github_pat_..." value="${escapeHtml(cfg.token)}" autocomplete="off" />
-            <span class="card-sub">Token 只保存在本设备浏览器本地，绝不会发送到除 GitHub 官方 API 外的任何服务器。</span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <label class="field-label">同步 Token（每台设备仅需粘贴一次）</label>
+              <a class="btn btn-secondary btn-sm" style="text-decoration:none;" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=FitLog-Sync&description=FitLog+Workout+Sync">一键去 GitHub 生成 →</a>
+            </div>
+            <input type="password" class="input" id="gh-token" placeholder="粘贴 github_pat_... 后点下方立即双向同步" value="${escapeHtml(cfg.token)}" autocomplete="off" />
+            <span class="card-sub">生成时只需：选择本仓库 → Permissions 里的 Contents 改为 Read and write → Generate。Token 仅存本机浏览器，不进公开仓库以防被 GitHub 自动吊销。</span>
           </div>
 
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;font-size:13.5px;">

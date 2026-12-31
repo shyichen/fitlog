@@ -273,6 +273,7 @@
       ...window.FitLog.Exercises.CANONICAL_RULES.map((r) => r.canonical)
     ]));
     const tipsMap = state.exerciseTips || {};
+    const tipStyle = state.tipStyle || 'science';
 
     const templatesHtml = (state.templates || []).map((tpl) => `
       <button type="button" class="template-card" data-tpl-id="${escapeHtml(tpl.id)}">
@@ -291,7 +292,9 @@
 
     const exListHtml = draft.exercises.length ? draft.exercises.map((ex, idx) => {
       const isExp = expandedIdx === idx;
-      const libTip = ex.tip || tipsMap[ex.canonicalName] || window.FitLog.Exercises.getAuthoritativeTip(ex.canonicalName) || '';
+      const libTip = tipStyle === 'xie'
+        ? (window.FitLog.Exercises.getXieTip(ex.canonicalName) || ex.tip || tipsMap[ex.canonicalName] || '')
+        : (ex.tip || tipsMap[ex.canonicalName] || window.FitLog.Exercises.getAuthoritativeTip(ex.canonicalName) || '');
       return `
         <div class="log-ex-item" data-ex-idx="${idx}">
           <div class="log-ex-top">
@@ -300,7 +303,7 @@
                 <span>${escapeHtml(ex.rawName)}</span>
                 ${ex.isWarmup ? '<span class="badge badge-neutral">热身</span>' : ''}
               </div>
-              ${libTip ? `<span class="exercise-tip">要领：${escapeHtml(libTip)}</span>` : ''}
+              ${libTip ? `<span class="exercise-tip ${tipStyle === 'xie' ? 'tip-xie' : ''}">${tipStyle === 'xie' ? '邪修：' : '要领：'}${escapeHtml(libTip)}</span>` : ''}
               ${(ex.reps || ex.weight) ? `<div class="card-sub" style="margin-top:2px;">${escapeHtml([ex.reps, ex.weight].filter(Boolean).join(' · '))}</div>` : ''}
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
@@ -388,7 +391,13 @@
         <section class="card">
           <div class="card-header">
             <h2 class="card-title">${editingId ? '编辑训练记录' : '训练明细'}</h2>
-            ${(draft.exercises.length || editingId) ? '<button type="button" class="btn btn-ghost btn-sm" id="btn-reset-draft">清空重填</button>' : ''}
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="cue-pill">
+                <button type="button" class="cue-pill-btn ${tipStyle === 'science' ? 'active' : ''}" data-log-tip-style="science">科学</button>
+                <button type="button" class="cue-pill-btn ${tipStyle === 'xie' ? 'active' : ''}" data-log-tip-style="xie">邪修</button>
+              </div>
+              ${(draft.exercises.length || editingId) ? '<button type="button" class="btn btn-ghost btn-sm" id="btn-reset-draft">清空</button>' : ''}
+            </div>
           </div>
 
           <div style="display:grid;grid-template-columns:145px 1fr;gap:8px;margin-bottom:12px;">
@@ -476,6 +485,12 @@
     container.querySelector('#log-kcal').addEventListener('input', (e) => { draft.calories = e.target.value; });
     container.querySelector('#log-hr').addEventListener('input', (e) => { draft.avgHeartRate = e.target.value; });
     container.querySelector('#log-note').addEventListener('input', (e) => { draft.note = e.target.value; });
+
+    container.querySelectorAll('[data-log-tip-style]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await window.FitLog.Store.setTipStyle(btn.getAttribute('data-log-tip-style'));
+      });
+    });
 
     const resetBtn = container.querySelector('#btn-reset-draft');
     if (resetBtn) {

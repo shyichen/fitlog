@@ -18,6 +18,7 @@
       dailyHealth: {}, // { 'YYYY-MM-DD': { calories, durationMinutes, avgHeartRate, source, updatedAt } }
       templates: JSON.parse(JSON.stringify(window.FitLog.Exercises.DEFAULT_TEMPLATES)),
       theme: 'light',
+      tipStyle: 'science', // 'science' | 'xie'
       seeded: false,
       userCleared: false,
       updatedAt: new Date().toISOString()
@@ -264,6 +265,11 @@
     await save({ skipCloudSync: true });
   }
 
+  async function setTipStyle(style) {
+    _state.tipStyle = style === 'xie' ? 'xie' : 'science';
+    await save({ skipCloudSync: true });
+  }
+
   async function importParsed(parsed, mode = 'merge') {
     if (mode === 'replace') {
       _state.sessions = parsed.sessions || [];
@@ -372,13 +378,22 @@
     };
   }
 
-  function getGitHubConfig() {
+  function detectDefaultRepo() {
     try {
-      const raw = localStorage.getItem(SYNC_CFG_KEY);
-      if (raw) return JSON.parse(raw);
+      const host = window.location.hostname || '';
+      const pathParts = (window.location.pathname || '').split('/').filter(Boolean);
+      if (host.endsWith('.github.io')) {
+        const owner = host.replace(/\.github\.io$/i, '');
+        const repo = pathParts[0] || `${owner}.github.io`;
+        if (owner && repo) return `${owner}/${repo}`;
+      }
     } catch (e) {}
-    return {
-      repo: '',
+    return 'shyichen/fitlog';
+  }
+
+  function getGitHubConfig() {
+    const defaults = {
+      repo: detectDefaultRepo(),
       branch: 'main',
       path: 'data/fitlog.json',
       healthPath: 'data/apple-health.json',
@@ -386,6 +401,18 @@
       autoSync: true,
       mirrorMarkdown: true
     };
+    try {
+      const raw = localStorage.getItem(SYNC_CFG_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaults,
+          ...parsed,
+          repo: (parsed.repo && parsed.repo.trim()) ? parsed.repo.trim() : defaults.repo
+        };
+      }
+    } catch (e) {}
+    return defaults;
   }
 
   function saveGitHubConfig(cfg) {
@@ -441,6 +468,7 @@
     upsertDailyHealth,
     setExerciseTip,
     setTheme,
+    setTipStyle,
     importParsed,
     mergeRemoteState,
     clearAllData,
