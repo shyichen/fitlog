@@ -1,0 +1,18 @@
+{
+  "name": "N次启动 · 运动日志",
+  "short_name": "N次启动",
+  "description": "极简本地优先的个人健身与运动记录 PWA，支持热力图、模板开练、动作要领与 GitHub 云同步",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAFAFA",
+  "theme_color": "#FAFAFA",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
