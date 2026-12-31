@@ -93,7 +93,7 @@
     return cells;
   }
 
-  function renderSessionCard(s, tipsMap, tipStyle) {
+  function renderSessionCard(s) {
     const cats = window.FitLog.Exercises.getSessionCategories(s);
     const catDefs = window.FitLog.Exercises.CATEGORIES;
     const badgesHtml = cats.map((key) => {
@@ -119,18 +119,9 @@
       if (ex.distanceKm) metrics.push(`${ex.distanceKm}km`);
       if (ex.skipped) metrics.push('未完成');
 
-      const styleTip = window.FitLog.Exercises.getTipByStyle(ex.canonicalName, tipStyle || 'science', tipsMap);
-      const savedTip = (tipStyle === 'xie' ? styleTip : (ex.tip || styleTip)) || '';
-      const tipHtml = savedTip
-        ? `<span class="exercise-tip ${tipStyle === 'xie' ? 'tip-xie' : (ex.tip ? '' : 'muted')}">${tipStyle === 'xie' ? '邪修：' : '要领：'}${escapeHtml(savedTip)}</span>`
-        : '';
-
       return `
         <li class="exercise-row">
-          <div>
-            <span class="exercise-name">${escapeHtml(ex.rawName || ex.canonicalName)}</span>
-            ${tipHtml}
-          </div>
+          <span class="exercise-name">${escapeHtml(ex.rawName || ex.canonicalName)}</span>
           <span class="exercise-meta">${escapeHtml(metrics.join(' · ') || '已完成')}</span>
         </li>
       `;
@@ -321,7 +312,7 @@
           ${healthStrip}
 
           ${selSessions.length
-            ? selSessions.map((s) => renderSessionCard(s, state.exerciseTips, state.tipStyle)).join('')
+            ? selSessions.map((s) => renderSessionCard(s)).join('')
             : `<div class="empty-state">这一天还没有运动记录<br/><span style="font-size:12.5px;">点击右上角「+ 记这天」快速补录，或使用模板开练</span></div>`
           }
         </section>
