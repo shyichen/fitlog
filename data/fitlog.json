@@ -13148,6 +13148,27 @@
       "avgHeartRate": null,
       "distanceKm": null,
       "updatedAt": "2026-12-31T06:26:21.542Z"
+    },
+    {
+      "id": "wk_2026-12-31_mybaevh4",
+      "date": "2026-12-31",
+      "title": "羽毛球",
+      "type": "badminton",
+      "primaryCategory": "badminton",
+      "categories": [
+        "badminton"
+      ],
+      "tags": [
+        "羽毛球"
+      ],
+      "swimNumber": null,
+      "exercises": [],
+      "note": "",
+      "durationMinutes": null,
+      "calories": null,
+      "avgHeartRate": null,
+      "distanceKm": null,
+      "updatedAt": "2026-12-31T08:13:47.608Z"
     }
   ],
   "restDays": [
@@ -13385,6 +13406,10 @@
       "durationMinutes": 20,
       "source": "workout",
       "updatedAt": "2026-12-31T07:11:23.846Z"
+    },
+    "2026-12-31": {
+      "source": "apple-shortcuts",
+      "updatedAt": "2026-12-31T08:13:59.889Z"
     }
   },
   "templates": [
@@ -13549,5 +13574,5 @@
   "tipStyle": "science",
   "seeded": true,
   "userCleared": false,
-  "updatedAt": "2026-12-31T07:44:24.923Z"
+  "updatedAt": "2026-12-31T08:15:42.212Z"
 }
