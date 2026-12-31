@@ -13,6 +13,16 @@
     return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`;
   }
 
+  function extractNumber(raw) {
+    if (raw === null || raw === undefined) return null;
+    const cleaned = String(raw).replace(/,/g, '').trim();
+    if (!cleaned) return null;
+    const m = cleaned.match(/(\d+(?:\.\d+)?)/);
+    if (!m) return null;
+    const val = Math.round(parseFloat(m[1]));
+    return val > 0 ? val : null;
+  }
+
   /**
    * Handle incoming iOS Shortcuts URL parameters on app open:
    * Example:
@@ -21,14 +31,31 @@
   async function handleIncomingUrlParams() {
     const params = new URLSearchParams(window.location.search);
     const action = params.get('action');
-    const kcal = parseInt(params.get('kcal') || params.get('calories') || '', 10) || null;
-    const min = parseInt(params.get('min') || params.get('duration') || '', 10) || null;
-    const hr = parseInt(params.get('hr') || params.get('heartRate') || '', 10) || null;
+    const rawKcal = params.get('kcal') || params.get('calories') || '';
+    const rawMin = params.get('min') || params.get('duration') || '';
+    const rawHr = params.get('hr') || params.get('heartRate') || '';
+    const kcal = extractNumber(rawKcal);
+    const min = extractNumber(rawMin);
+    const hr = extractNumber(rawHr);
     const activity = (params.get('activity') || params.get('sport') || '').trim();
 
     if (action !== 'health' && !kcal && !min && !hr) return false;
 
     const date = normalizeDateKey(params.get('date'));
+
+    // Clean query string so refreshing won't duplicate
+    try {
+      const cleanUrl = window.location.pathname + window.location.hash;
+      window.history.replaceState({}, '', cleanUrl);
+    } catch (e) {}
+
+    window.FitLog.Views.Calendar.setFocusDate(date);
+
+    if (!kcal && !min && !hr) {
+      window.FitLog.App.toast(`快捷指令已触发，但未收到有效数值 (kcal="${rawKcal}", min="${rawMin}")，请检查快捷指令变量是否选了 Value`);
+      return true;
+    }
+
     await window.FitLog.Store.upsertDailyHealth(date, {
       ...(kcal ? { calories: kcal } : {}),
       ...(min ? { durationMinutes: min } : {}),
@@ -54,18 +81,19 @@
       });
     }
 
-    // Clean query string so refreshing won't duplicate
-    try {
-      const cleanUrl = window.location.pathname + window.location.hash;
-      window.history.replaceState({}, '', cleanUrl);
-    } catch (e) {}
+    // Immediately push to GitHub so Home Screen PWA / PC sees it right away
+    const cfg = window.FitLog.Store.getGitHubConfig();
+    const hasCloud = window.FitLog.GitHubSync && window.FitLog.GitHubSync.isConfigured(cfg);
+    if (hasCloud) {
+      window.FitLog.GitHubSync.syncNow({ silent: true });
+    }
 
-    window.FitLog.Views.Calendar.setFocusDate(date);
     const parts = [];
     if (kcal) parts.push(`${kcal} kcal`);
     if (min) parts.push(`${min} min`);
     if (hr) parts.push(`${hr} bpm`);
-    window.FitLog.App.toast(`已同步 Apple Watch 数据 (${date}：${parts.join(' · ')})`);
+    const cloudHint = hasCloud ? ' · 正同步至云端' : '（提示：在 Safari 同步页填入 Token 可自动同步到主屏幕 App 与电脑）';
+    window.FitLog.App.toast(`已写入 ${date}：${parts.join(' · ')}${cloudHint}`);
     return true;
   }
 

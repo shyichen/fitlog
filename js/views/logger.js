@@ -38,7 +38,16 @@
   function prepareNew(date, preset) {
     editingId = null;
     expandedIdx = null;
-    draft = createEmptyDraft(date || todayStr());
+    const d = date || todayStr();
+    draft = createEmptyDraft(d);
+    // Auto-prefill synced Apple Watch daily metrics if available for this date
+    const st = window.FitLog.Store && window.FitLog.Store.getState ? window.FitLog.Store.getState() : null;
+    const dayHealth = st && st.dailyHealth && st.dailyHealth[d];
+    if (dayHealth) {
+      if (dayHealth.durationMinutes) draft.durationMinutes = String(dayHealth.durationMinutes);
+      if (dayHealth.calories) draft.calories = String(dayHealth.calories);
+      if (dayHealth.avgHeartRate) draft.avgHeartRate = String(dayHealth.avgHeartRate);
+    }
     if (preset) {
       Object.assign(draft, preset);
     }
