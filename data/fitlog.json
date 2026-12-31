@@ -12996,7 +12996,6 @@
         "腿",
         "其他有氧"
       ],
-      "weekLabel": "12.7-12.13第五十四周",
       "swimNumber": null,
       "exercises": [
         {
@@ -13035,7 +13034,7 @@
       "calories": null,
       "avgHeartRate": null,
       "distanceKm": null,
-      "updatedAt": "2026-12-31T06:26:21.542Z"
+      "updatedAt": "2026-12-31T07:11:23.835Z"
     },
     {
       "id": "wk_2026-12-27_1",
@@ -13320,6 +13319,13 @@
       "week": "10.26-11.1第四十八周🎉🎉🎉第二年",
       "title": "10.26-11.1第四十八周🎉🎉🎉第二年",
       "content": ""
+    },
+    {
+      "id": "ms_1798701041281",
+      "date": "2025-10-27",
+      "week": "",
+      "title": "Start day",
+      "content": ""
     }
   ],
   "exerciseTips": {
@@ -13374,7 +13380,13 @@
     "卷腹": "避免双手抱头猛拉颈部；想象把下肋骨卷向骨盆方向使脊柱逐节弯曲，吐气顶峰挤压腹直肌1秒，慢放保张力。",
     "前锯肌训练": "手臂伸直前推使肩胛骨沿肋骨向前包裹滑行（肩胛前伸），全程保持沉肩不耸上斜方，专注腋下肋侧发力感。"
   },
-  "dailyHealth": {},
+  "dailyHealth": {
+    "2026-12-13": {
+      "durationMinutes": 20,
+      "source": "workout",
+      "updatedAt": "2026-12-31T07:11:23.846Z"
+    }
+  },
   "templates": [
     {
       "id": "tpl-a",
@@ -13533,5 +13545,9 @@
       ]
     }
   ],
-  "updatedAt": "2026-12-31T00:00:00.000Z"
+  "theme": "light",
+  "tipStyle": "science",
+  "seeded": true,
+  "userCleared": false,
+  "updatedAt": "2026-12-31T07:44:24.923Z"
 }
